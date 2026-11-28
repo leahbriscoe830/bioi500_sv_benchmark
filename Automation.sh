@@ -9,24 +9,29 @@ DELLY_SCRIPT="WIP_Delly_complexity.py"
 TIDDIT_SCRIPT="WIP_TIDDIT_complexity.py"
 MANTA_SCRIPT="WIP_manta_complexity.py"
 LUMPY_SCRIPT="WIP_lumpy_complexity.py"
+TRUVARI_SCRIPT="WIP_truvari_accuracy.py"
 
 # Conda environments
 DELLY_ENV="delly_env"
 TIDDIT_ENV="TIDDIT_env"
 MANTA_ENV="manta_env"
 LUMPY_ENV="lumpy_env"
+TRUVARI_ENV="truvari_env"
 
 # Shared benchmark CSV
-BENCHMARK_CSV="benchmark.csv"
+BENCHMARK_CSV="benchmark_complexity.csv"
+ACCURACY_CSV="benchmark_accuracy.csv"
 
 
 # Parse arguments
-while getopts "i:r:c:" opt; do
+while getopts "i:r:c:t:b:" opt; do
     case $opt in
         i) INPUT_DIR="$OPTARG" ;;
         r) REFERENCE="$OPTARG" ;;
         c) MANTA_CONFIG="$OPTARG" ;;
-        *) echo "Usage: bash run_batch.sh -i input_directory -r reference.fasta -c manta_config_path"
+        t) TRUTH_VCF="$OPTARG" ;;
+        b) BED="$OPTARG" ;;
+        *) echo "Usage: bash Automation.sh -i input_directory -r reference.fasta -c manta_config_path -t truth_set.vcf -b bed_file"
            exit 1 ;;
     esac
 done
@@ -45,6 +50,16 @@ fi
 
 if [[ ! -f "$MANTA_CONFIG" ]]; then
     echo "ERROR: configManta.py file not found"
+    exit 1
+fi
+
+if [[ ! -f "$TRUTH_VCF" ]]; then
+    echo "ERROR: truth set VCF file not found"
+    exit 1
+fi
+
+if [[ ! -f "$BED" ]]; then
+    echo "ERROR: Bed file not found"
     exit 1
 fi
 
@@ -104,6 +119,25 @@ for BAM in "${BAM_FILES[@]}"; do
         -i "$BAM" \
         -o "$BENCHMARK_CSV" \
         -r "$REFERENCE"
+
+    conda deactivate
+
+# Find VCF files recursively
+mapfile -t VCF_FILES < <(find "test_vcfs/" -type f \( -name "*pct.vcf.gz" -o -name "*pct.bcf" \) | sort)
+
+# Run tools on every VCF
+for VCF in "${VCF_FILES[@]}"; do
+
+    # Truvari
+    echo "Running Truvari..."
+    conda activate "$TRUVARI_ENV"
+
+    python "$TRUVARI_SCRIPT" \
+        -i "$VCF" \
+        -o "$ACCURACY_CSV" \
+        -r "$REFERENCE" \
+        -t "$TRUTH_VCF" \
+        -b "$BED"
 
     conda deactivate
 

@@ -35,11 +35,12 @@ infile = arguments.input
 outfile = arguments.output
 reference = arguments.reference
 
-variant_output = "delly_calls.bcf"
-time_output = "delly_time.txt"
-
 # Get full name for each file (minus extension)
 filename = os.path.splitext(os.path.basename(infile))[0]
+frac = filename.split('_')
+
+variant_output = f"test_vcfs/delly_{frac[2]}.bcf"
+time_output = "results/delly/delly_time.txt"
 
 command = ["delly", "sr", "-g", reference, "-o", variant_output, infile]
 # Measure wall-clock runtime and GNU time resource usage

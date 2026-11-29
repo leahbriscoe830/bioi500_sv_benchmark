@@ -20,13 +20,16 @@ For each .yaml file in envs:
 ```
 conda env create -f conda_{}_env.yaml
 ```
-Before running each tool, activate the desired environment (e.g. delly_env, lumpy_env, etc...):
-
+To run and test the tools, run the following bash command
 ```
-conda activate {}_env
+bash Automation.sh -i /home/brendonleah/new_data/ -r /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna -c /home/user/miniconda3/envs/manta_env/bin/configManta.py
 ```
+Note that you do have to replace user wit5h you user name in the above command.
 
-Once wrapper files are finished, we will include code examples of how to run them from the terminal. We will then also show example graphs that will be generated.
+To get the comparison graphs run the following code
+```
+python graphing.py
+```
 
 ## Tool Instructions
 

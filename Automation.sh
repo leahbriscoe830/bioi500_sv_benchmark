@@ -122,6 +122,8 @@ for BAM in "${BAM_FILES[@]}"; do
 
     conda deactivate
 
+done
+
 # Find VCF files recursively
 mapfile -t VCF_FILES < <(find "test_vcfs/" -type f \( -name "*pct.vcf.gz" -o -name "*pct.bcf" \) | sort)
 

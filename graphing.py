@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Read results
-df = pd.read_csv("benchmark.csv")
+df = pd.read_csv("benchmark_complexity.csv")
 
 # Extract dataset names
 df["dataset_size"] = df["input"].str.extract(r"_(\d+)pct").astype(int)

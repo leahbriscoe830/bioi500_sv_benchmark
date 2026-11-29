@@ -36,11 +36,12 @@ infile = arguments.input
 outfile = arguments.output
 reference = arguments.reference
 
-prefix = "tiddit_calls"
-time_output = "tiddit_time.txt"
-
 # Get full name for each file (minus extension)
 filename = os.path.splitext(os.path.basename(infile))[0]
+frac = filename.split('_')
+
+prefix = f"results/tiddit/tiddit_{frac[2]}"
+time_output = "results/tiddit/tiddit_time.txt"
 
 command = ["tiddit", "--sv", "--bam", infile, "--ref", reference, "-o", prefix]
 
@@ -66,6 +67,15 @@ with open(time_output, "r") as timefile:
             peak_memory = round(
                 int(line.split(":")[-1].strip()) / 1024, 2
             )
+
+# Move the tiddit output vcf to the test_vcfs directory (prepare for accuracy pipeline)
+subprocess.run(['mv', f'results/tiddit/tiddit_{frac[2]}.vcf', 'test_vcfs/'])
+
+# Compress the vcf
+subprocess.run(['bgzip', f'test_vcfs/tiddit_{frac[2]}.vcf'])
+
+# Index the compressed vcf
+subprocess.run(['tabix', '-p', 'vcf', f'test_vcfs/tiddit_{frac[2]}.vcf.gz'])
 
 # Write results to CSV; create headers only if needed
 write_header = (

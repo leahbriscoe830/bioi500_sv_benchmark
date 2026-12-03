@@ -36,6 +36,10 @@ infile = arguments.input
 outfile = arguments.output
 reference = arguments.reference
 
+#making sure directory exists
+os.makedirs("results/tiddit", exist_ok=True)
+os.makedirs("test_vcfs", exist_ok=True)
+
 # Get full name for each file (minus extension)
 filename = os.path.splitext(os.path.basename(infile))[0]
 frac = filename.split('_')

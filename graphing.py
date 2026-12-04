@@ -1,6 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
 # Read results
 df = pd.read_csv("benchmark_complexity.csv")
@@ -93,3 +94,46 @@ plt.tight_layout()
 #save to results
 plt.savefig("results/memory_comparison.png", dpi=300)
 plt.show()
+
+
+# Read results for truvari
+df1 = pd.read_csv("benchmark_accuracy.csv")
+
+df1[['Tool', 'Percentage']] = df1['input'].str.split('_', expand = True)
+
+#print(df1)
+
+#Graph 3 comparing percision + Graph 4 comparing recall + Graph 5 comparing f1
+
+# Set ordering
+percentages = ["25pct", "50pct", "75pct", "100pct"]
+tools = ["delly", "lumpy", "manta", "tiddit"]
+
+# Metrics to plot
+metrics = ["precision", "recall", "f1"]
+
+# Create one 2x2 figure for each metric
+for metric in metrics:
+    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
+    axes = axes.flatten()
+    # Use the same y-axis scale across all four subplots
+    ymax = df1[metric].max() * 1.15
+
+    for i, percentage in enumerate(percentages):
+        ax = axes[i]
+        subset = df1[df1["Percentage"] == percentage]
+        values = [
+            subset[subset["Tool"] == tool][metric].values[0]
+            for tool in tools]
+        bars = ax.bar(tools, values)
+        ax.set_title(f"{percentage}")
+        ax.set_ylabel(metric)
+        ax.set_ylim(0, ymax)
+        ax.bar_label(bars, fmt="%.3f", padding=3)
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+
+    fig.suptitle(f"{metric} Comparison Across SV Callers",fontsize=16)
+
+    plt.tight_layout()
+    plt.show()
+    plt.savefig(os.path.join("results",f"{metric}.png"), dpi=300)

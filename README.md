@@ -2,15 +2,15 @@
 Project for BIOI500 Advanced Bioinformatics benchmarking structural variant callers
 
 ## Overview
-In this project, we will benchmark four different Structural Variant tools on memory usage and runtime. When looking at all the tools, we first need to establish a baseline of operation. For inputs, we are ideally looking at human paired-end sequencing, preferably BAM files. However, after that shared similarity of inputs, the way these programs build alignment and identify SV’s is diverse. The tools we are choosing to test are Delly, Lumpy, Manta, and TIDDIT. For the testing dataset, we chose to go with NIST's Genome in a Bottle.
+In this project, we benchmark four different Structural Variant callers on memory usage, runtime, and accuracy. When looking at all the tools, we first need to establish a baseline of operation. For inputs, we are ideally looking at short-read, human paired-end sequencing, preferably BAM files. However, after that shared similarity of inputs, the way these programs build alignment and identify SV’s is diverse. The tools we are testing are Delly, Lumpy, Manta, and TIDDIT. For the testing dataset, we are using a GRCh38 chromosome 20 BAM file from NIST's Genome in a Bottle.
 
 ## Installation Instructions
-To run the benchmarking pipeline, clone the repo and move into the directory throught the terminal:
+To run the benchmarking pipeline, clone the repo and move into the directory through the terminal:
 ```
 git clone https://github.com/leahbriscoe830/bioi500_sv_benchmark.git
 cd bioi500_sv_benchmark
 ```
-To test the tools, you will need to install miniconda and create the conda environments found in the envs folder (do these steps only once):
+To test the tools, you will need to install Miniconda and create the conda environments found in the envs folder (do these steps only once):
 ```
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
@@ -18,22 +18,23 @@ source ~/miniconda3/bin/activate
 ```
 For each .yaml file in envs:
 ```
-conda env create -f conda_{}_env.yaml
+conda env create -f envs/conda_{tool name}_env.yaml
 ```
-To run and test the tools, run the following bash command
+The entire pipeline for measuring complexity and accuracy has been streamlined by the bash script Automation.sh. The general format of your command should be the following:
 ```
-bash Automation.sh -i /home/brendonleah/new_data/ -r /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna -c /home/user/miniconda3/envs/manta_env/bin/configManta.py
+bash Automation.sh -i subsamples/ -r path/to/referencefasta -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py -t path/to/truthsetvcf -b path/to/benchmarkbed
 ```
-Note that you do have to replace user wit5h you user name in the above command.
+Note that you do have to replace {user) with your user ID on your sever/machine in the above command. It is recommended that you run the file using nohup due to the long terminal outputs of the tools.
 
-To get the comparison graphs run the following code
+To get the comparison graphs, run the following code once you have CSV results from the pipeline:
 ```
 python graphing.py
 ```
+## Test Data
+Example data for this project comes from [NIST's Genome in a Bottle](https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/). All tools require a GRCh38 reference FASTA file. Accuracy testing with [truvari](https://github.com/acenglish/truvari) requires a truth set VCF and benchmark BED file for GRCh38 chromosome 20. Test data for running this file can be found in the test_data directory of this repository (WIP).
 
 ## Tool Instructions
-
-Before running any of the tool scripts, downsample your input .bam file using the Data_splitting_Script.py. Example data for this project comes from [NIST's Genome in a Bottle](https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_Stanford_Illumina_6kb_matepair/bams/GRCh38/).
+Before running any of the tool scripts, downsample your input .bam file using the Data_splitting_Script.py.
 
 ### Delly
 Currently, Delly has run with test data; experimenting with a Python wrapper to run the tool on the desired dataset and output results to a csv. The wrapper will use argparse to prompt the user to input the folder where data is stored, grabbing every bam file and the fa file in the folder. Afterwards, it will output the results into a csv in a newly generated results folder (if one does not exist already). This records the run time for each dataset in seconds and memory usage (MB).
@@ -42,10 +43,33 @@ Currently, Delly has run with test data; experimenting with a Python wrapper to 
 Currently, TIDDIT has run with test data; experimenting with a Python wrapper to run the tool on the desired dataset and output results to a csv. The wrapper will use argparse to prompt the user to input the folder where data is stored, grabbing every bam file and the fa file in the folder. Afterwards, it will output the results into a csv in a newly generated results folder (if one does not exist already). This records the run time for each dataset in seconds and memory usage (MB).
 
 ### Lumpy
-To test lumpy for time and memory complexity, activate the lumpy_env conda environment and run the lumpy_complexity.py script. When prompted for input, enter the path for your downsampled input files [not implemented yet]. The script will output a file lumpy_complexity.txt, with each row having the time (sec) and memory (MB) usage of lumpy for each subsample of the input file.
+The lumpy algorithm uses what the authors call a probabilistic framework. Lumpy considers discordant and split end reads and creates a probability distribution for predicted breakpoints, where it then clusters breakpoints into variant types. This project tests lumpy-sv version 0.3.1 using the simplified lumpyexpress command.
+
+To test lumpy by itself for time and memory complexity on a single BAM file, activate the lumpy_env conda environment and run the lumpy_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
+```
+python lumpy_complexity.py -i subsamples/HG002.GRCh38.300x_chr20_25pct.bam -o benchmark_complexity.csv -r data/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna
+```
+The script will write time (sec) and memory (MB) complexity to the output CSV.
 
 ### Manta
-To test manta for time and memory complexity, activate the manta_env conda environment and run the manta_complexity.py script. When prompted for input, enter the path for your downsampled input files [not implemented yet]. The script will output a file manta_complexity.txt, with each row having the time (sec) and memory (MB) usage of manta for each subsample of the input file.
+Manta utilizes a scoring model based on germline or somatic variants. First, the algorithm constructs a graph of breakpoints in the input, and edges in the graph are analyzed during a variant hypothesis stage. Hypothesized variants are aligned back to the genome and are given a quality score based on the variant model (somatic or germline). This project evaluates Manta version 1.6.0.
+
+To test Manta by itself for time and memory complexity on a single BAM file, activate the manta_env conda environment and run the manta_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA, and configManta.py file found in your conda environment bin:
+```
+python manta_complexity.py -i subsamples/HG002.GRCh38.300x_chr20_25pct.bam -o benchmark_complexity.csv -r data/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py
+```
+The script will write time (sec) and memory (MB) complexity to the output CSV.
+
+## Outputs
+### CSVs
+* benchmark_complexity.csv
+* benchmark_accuracy.csv
+* benchmark_indel.csv
+### Plots
+* memory_comparison
+* runtime_comparison
+* precision, recall, f1
+* 
 
 ## Tool References
 

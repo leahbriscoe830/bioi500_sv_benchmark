@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 import numpy as np
 import os
 
@@ -137,3 +138,69 @@ for metric in metrics:
     plt.tight_layout()
     plt.show()
     plt.savefig(os.path.join("results",f"{metric}.png"), dpi=300)
+
+#Graph 6 indel precision, recall, and f1 
+df2 = pd.read_csv("benchmark_indel.csv")
+
+tools = ["delly", "lumpy", "manta", "tiddit"]
+metrics = ["precision", "recall", "f1"]
+
+colors = ["steelblue", "darkorange"]
+
+fig, axes = plt.subplots(3, 1, figsize=(11, 12))
+
+for i, metric in enumerate(metrics):
+
+    ax = axes[i]
+
+    for j, variant in enumerate(["DEL", "INS"]):
+
+        values = []
+
+        for tool in tools:
+            subset = df2[
+                (df2["tool"].str.startswith(tool)) &
+                (df2["variant"] == variant)
+            ]
+
+        values.append(subset[metric].iloc[0])
+
+        positions = [
+            x + (j - 0.5) * 0.35
+            for x in range(len(tools))
+        ]
+
+        bars = ax.bar(
+            positions,
+            values,
+            width=0.35,
+            color=colors[j]
+        )
+
+        ax.bar_label(bars, fmt="%.3f", padding=3)
+
+    ax.set_title(metric.capitalize())
+    ax.set_ylabel("Score")
+    ax.set_xticks(range(len(tools)))
+    ax.set_xticklabels([t.upper() for t in tools])
+    ax.set_ylim(0, 0.8)
+    ax.grid(axis="y", linestyle="--", alpha=0.4)
+    ax.set_axisbelow(True)
+
+fig.legend(
+    handles=[
+        Patch(color="steelblue", label="Deletion (DEL)"),
+        Patch(color="darkorange", label="Insertion (INS)")
+    ],
+    loc="upper center",
+    ncol=2
+)
+
+fig.suptitle(
+    "Structural Variant Caller Performance: DEL vs. INS",
+    fontsize=16
+)
+
+plt.tight_layout(rect=[0, 0, 1, 0.94])
+plt.show()
+plt.savefig("results/indel_comparison.png", dpi=300)

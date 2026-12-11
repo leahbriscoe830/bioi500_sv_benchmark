@@ -64,14 +64,14 @@ Delly operates by incorporating paired ends, split reads, and read depth to dete
 
 To test Delly by itself for time and memory complexity on a single BAM file, activate the delly_env conda environment and run the Delly_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
 ```
-python lumpy_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
+python Delly_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
 ```
 ### TIDDIT
 TIDDIT uses a clustering algorithm that incorporates discordant pairs, split reads, and coverage signals to create breakpoint predictors that are then filtered into SV calls. Through this filtering, it removes any ambiguous signals or inconsistent coverage patterns. Our tests were done using TIDDIT version 3.9.5.
 
 To test TIDDIT by itself for time and memory complexity on a single BAM file, activate the TIDDIT_env conda environment and run the TIDDIT_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
 ```
-python lumpy_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
+python TIDDIT_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
 ```
 ### Lumpy
 The lumpy algorithm uses what the authors call a probabilistic framework. Lumpy considers discordant and split end reads and creates a probability distribution for predicted breakpoints, where it then clusters breakpoints into variant types. This project tests lumpy-sv version 0.3.1 using the simplified lumpyexpress command.

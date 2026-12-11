@@ -111,7 +111,7 @@ df1 = pd.read_csv("benchmark_accuracy.csv")
 df1[['Tool', 'Percentage']] = df1['input'].str.split('_', expand = True)
 
 # Set ordering
-percentages = ["25pct", "50pct", "75pct", "100pct"]
+percentages = sorted(df1["Percentage"].unique())
 tools = ["delly", "lumpy", "manta", "tiddit"]
 
 # Metrics to plot
@@ -129,9 +129,9 @@ for metric in metrics:
     for i, percentage in enumerate(percentages):
         ax = axes[i]
         subset = df1[df1["Percentage"] == percentage]
-        values = [
-            subset[subset["Tool"] == tool][metric].values[0]
-            for tool in tools]
+         values = [
+            subset[subset["Tool"] == tool][metric].mean()
+        ]
         bars = ax.bar(tools, values, color=colors)
         ax.set_title(f"{percentage}")
         ax.set_ylabel(metric)

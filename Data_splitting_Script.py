@@ -5,7 +5,7 @@ import argparse
 
 #function to parse command line arguments
 def check_arg(args=None):
-    parser = argparse.ArgumentParser(description="<add description of what script does>")
+    parser = argparse.ArgumentParser(description="Downsamples input BAM file based on fractions")
     parser.add_argument("-i", "--input",
     help="input file",
     required=True)
@@ -20,7 +20,7 @@ def downsample_bam(input_bam, output_bam, fraction):
     cmd = [
         "samtools", "view",
         "-b",
-        "-s", f"42.{int(fraction * 100):02d}",
+        "-s", f"42.{int(round(fraction * 10000)):04d}",
         "-o", output_bam,
         input_bam
     ]
@@ -37,11 +37,12 @@ def downsample_bam(input_bam, output_bam, fraction):
 # Example usage
 input_bam = infile
 fractions = [0.25, 0.50, 0.75, 1.0]
+os.makedirs("subsamples/", exist_ok=True)
 
 for frac in fractions:
     filename = os.path.basename(input_bam)
-    output_bam = f"{os.path.splitext(filename)[0]}_{int(frac * 100)}pct.bam"
+    output_bam = f"subsamples/{os.path.splitext(filename)[0]}_{int(frac * 100)}pct.bam"
     downsample_bam(input_bam, output_bam, frac)
-
+    subprocess.run(['samtools', 'index', output_bam])
 
 print("Downsampling complete.")

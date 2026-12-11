@@ -43,16 +43,20 @@ fig, ax = plt.subplots(figsize=(10, 6))
 for i, tool in enumerate(tools):
     values = get_values("runtime_seconds", tool)
 
-    ax.bar(
-        #i wanted it to have spaces for visual clarity
+    values = [value/60 for value in values] #convert to minutes for plotting clarity
+
+    bar = ax.bar(
+        # Spaces for visual clarity
         x + (i - 1.5) * width,
         values,
         width,
         label=tool.capitalize()
     )
 
-ax.set_xlabel("BAM Dataset Size")
-ax.set_ylabel("Runtime (seconds)")
+    ax.bar_label(bar, fmt="%.1f", padding=3)
+
+ax.set_xlabel("BAM Subsample Size (%)")
+ax.set_ylabel("Runtime (minutes)")
 ax.set_title("SV Caller Runtime Comparison")
 ax.set_xticks(x)
 ax.set_xticklabels([f"{size}%" for size in dataset_sizes])
@@ -74,14 +78,16 @@ fig, ax = plt.subplots(figsize=(10, 6))
 for i, tool in enumerate(tools):
     values = get_values("peak_memory_mb", tool)
 
-    ax.bar(
+    bar = ax.bar(
         x + (i - 1.5) * width,
         values,
         width,
         label=tool.capitalize()
     )
 
-ax.set_xlabel("BAM Dataset Size")
+    ax.bar_label(bar, fmt="%.1f", padding=3)
+
+ax.set_xlabel("BAM Subsample Size (%)")
 ax.set_ylabel("Peak Memory (MB)")
 ax.set_title("SV Caller Peak Memory Comparison")
 ax.set_xticks(x)
@@ -97,14 +103,12 @@ plt.savefig("results/memory_comparison.png", dpi=300)
 plt.show()
 
 
+# GRAPH 3-5: COMPARING PRECISION, RECALL, AND F1
+
 # Read results for truvari
 df1 = pd.read_csv("benchmark_accuracy.csv")
 
 df1[['Tool', 'Percentage']] = df1['input'].str.split('_', expand = True)
-
-#print(df1)
-
-#Graph 3 comparing percision + Graph 4 comparing recall + Graph 5 comparing f1
 
 # Set ordering
 percentages = ["25pct", "50pct", "75pct", "100pct"]
@@ -112,6 +116,8 @@ tools = ["delly", "lumpy", "manta", "tiddit"]
 
 # Metrics to plot
 metrics = ["precision", "recall", "f1"]
+
+colors = ["tab:blue", "tab:red", "tab:green", "tab:orange"]
 
 # Create one 2x2 figure for each metric
 for metric in metrics:
@@ -126,20 +132,22 @@ for metric in metrics:
         values = [
             subset[subset["Tool"] == tool][metric].values[0]
             for tool in tools]
-        bars = ax.bar(tools, values)
+        bars = ax.bar(tools, values, color=colors)
         ax.set_title(f"{percentage}")
         ax.set_ylabel(metric)
         ax.set_ylim(0, ymax)
         ax.bar_label(bars, fmt="%.3f", padding=3)
         ax.grid(axis="y", linestyle="--", alpha=0.4)
 
-    fig.suptitle(f"{metric} Comparison Across SV Callers",fontsize=16)
+    fig.suptitle(f"{metric.capitalize()} Comparison Across SV Callers",fontsize=16)
 
     plt.tight_layout()
     plt.show()
     plt.savefig(os.path.join("results",f"{metric}.png"), dpi=300)
 
-#Graph 6 indel precision, recall, and f1 
+
+# GRAPH 6: INDEL PRECISION, RECALL, AND F1
+
 df2 = pd.read_csv("benchmark_indel.csv")
 
 tools = ["delly", "lumpy", "manta", "tiddit"]
@@ -147,7 +155,7 @@ metrics = ["precision", "recall", "f1"]
 
 colors = ["steelblue", "darkorange"]
 
-fig, axes = plt.subplots(3, 1, figsize=(11, 12))
+fig, axes = plt.subplots(3, 1, figsize=(11, 12))#, layout="constrained")
 
 for i, metric in enumerate(metrics):
 
@@ -163,7 +171,7 @@ for i, metric in enumerate(metrics):
                 (df2["variant"] == variant)
             ]
 
-        values.append(subset[metric].iloc[0])
+            values.append(subset[metric].iloc[0])
 
         positions = [
             x + (j - 0.5) * 0.35
@@ -183,16 +191,18 @@ for i, metric in enumerate(metrics):
     ax.set_ylabel("Score")
     ax.set_xticks(range(len(tools)))
     ax.set_xticklabels([t.upper() for t in tools])
-    ax.set_ylim(0, 0.8)
+    ax.set_ylim(0, 1)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
     ax.set_axisbelow(True)
 
 fig.legend(
+    title="Variant",
     handles=[
         Patch(color="steelblue", label="Deletion (DEL)"),
         Patch(color="darkorange", label="Insertion (INS)")
     ],
-    loc="upper center",
+    loc="upper right",
+    bbox_to_anchor=(0.66, 0.95),
     ncol=2
 )
 

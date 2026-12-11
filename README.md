@@ -18,7 +18,7 @@ bash Miniconda3-latest-Linux-x86_64.sh
 source ~/miniconda3/bin/activate
 ```
 
-For each .yaml file in envs:
+For each .yaml file in envs use the code below, replacing tool name with each file accordingly:
 ```
 conda env create -f envs/conda_{tool name}_env.yaml
 ```
@@ -94,7 +94,6 @@ The script will write time (sec) and memory (MB) complexity to the output CSV.
 * memory_comparison
 * runtime_comparison
 * precision, recall, f1
-* 
 
 ## Tool References
 
@@ -105,3 +104,9 @@ TIDDIT: https://github.com/SciLifeLab/TIDDIT
 Lumpy: https://github.com/arq5x/lumpy-sv
 
 Manta: https://github.com/Illumina/manta
+
+##Full Data
+The data included in example data is a small percentage of the full HG002_NA24385_son dataset. The full thing can be downloaded at https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/ or with the code below:
+```
+wget https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/HG002.GRCh38.300x_chr20.bam
+```

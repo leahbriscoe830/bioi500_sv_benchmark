@@ -20,6 +20,12 @@ For each .yaml file in envs:
 ```
 conda env create -f envs/conda_{tool name}_env.yaml
 ```
+For our example dataset, download it from https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/. To download the specific file, use the code below. (Note: For Dr. Wheeler, it is already installed on the server under /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna)
+```
+wget https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna.gz
+
+unzip -d GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna.gz
+```
 The entire pipeline for measuring complexity and accuracy has been streamlined by the bash script Automation.sh. The general format of your command should be the following:
 ```
 bash Automation.sh -i subsamples/ -r path/to/referencefasta -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py -t path/to/truthsetvcf -b path/to/benchmarkbed
@@ -37,17 +43,25 @@ Example data for this project comes from [NIST's Genome in a Bottle](https://ftp
 Before running any of the tool scripts, downsample your input .bam file using the Data_splitting_Script.py.
 
 ### Delly
-Currently, Delly has run with test data; experimenting with a Python wrapper to run the tool on the desired dataset and output results to a csv. The wrapper will use argparse to prompt the user to input the folder where data is stored, grabbing every bam file and the fa file in the folder. Afterwards, it will output the results into a csv in a newly generated results folder (if one does not exist already). This records the run time for each dataset in seconds and memory usage (MB).
+Delly operates by incorporating paired ends, split reads, and read depth to detect possible insertions, deletions, inversions, or translocations. Clustering each type of read individually and combining results to find possible breakpoints. For our testing we used Delly version 2.6.0.
 
+To test lumpy by itself for time and memory complexity on a single BAM file, activate the lumpy_env conda environment and run the lumpy_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
+```
+python lumpy_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
+```
 ### TIDDIT
-Currently, TIDDIT has run with test data; experimenting with a Python wrapper to run the tool on the desired dataset and output results to a csv. The wrapper will use argparse to prompt the user to input the folder where data is stored, grabbing every bam file and the fa file in the folder. Afterwards, it will output the results into a csv in a newly generated results folder (if one does not exist already). This records the run time for each dataset in seconds and memory usage (MB).
+TIDDIT uses a clustering algorithm that incorporates discordant pairs, split reads, and coverage signals to create breakpoint predictors that are then filtered into SV calls. Through this filtering, it removes any ambiguous signals or inconsistent coverage patterns. Our tests were done using TIDDIT version 3.9.5.
 
+To test lumpy by itself for time and memory complexity on a single BAM file, activate the lumpy_env conda environment and run the lumpy_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
+```
+python lumpy_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
+```
 ### Lumpy
 The lumpy algorithm uses what the authors call a probabilistic framework. Lumpy considers discordant and split end reads and creates a probability distribution for predicted breakpoints, where it then clusters breakpoints into variant types. This project tests lumpy-sv version 0.3.1 using the simplified lumpyexpress command.
 
 To test lumpy by itself for time and memory complexity on a single BAM file, activate the lumpy_env conda environment and run the lumpy_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA:
 ```
-python lumpy_complexity.py -i subsamples/HG002.GRCh38.300x_chr20_25pct.bam -o benchmark_complexity.csv -r data/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna
+python lumpy_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta
 ```
 The script will write time (sec) and memory (MB) complexity to the output CSV.
 
@@ -56,7 +70,7 @@ Manta utilizes a scoring model based on germline or somatic variants. First, the
 
 To test Manta by itself for time and memory complexity on a single BAM file, activate the manta_env conda environment and run the manta_complexity.py script. When prompted for input, enter the paths to your input BAM file, output CSV, and reference FASTA, and configManta.py file found in your conda environment bin:
 ```
-python manta_complexity.py -i subsamples/HG002.GRCh38.300x_chr20_25pct.bam -o benchmark_complexity.csv -r data/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py
+python manta_complexity.py -i subsamples/ -o benchmark_complexity.csv -r path/to/referencefasta -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py
 ```
 The script will write time (sec) and memory (MB) complexity to the output CSV.
 

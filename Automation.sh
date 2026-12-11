@@ -5,11 +5,11 @@
 #./Automation.sh
 
 # Hard-coded script paths
-DELLY_SCRIPT="WIP_Delly_complexity.py"
-TIDDIT_SCRIPT="WIP_TIDDIT_complexity.py"
-MANTA_SCRIPT="WIP_manta_complexity.py"
-LUMPY_SCRIPT="WIP_lumpy_complexity.py"
-TRUVARI_SCRIPT="WIP_truvari_accuracy.py"
+DELLY_SCRIPT="benchmarking_scripts/Delly_complexity.py"
+TIDDIT_SCRIPT="benchmarking_scripts/TIDDIT_complexity.py"
+MANTA_SCRIPT="benchmarking_scripts/Manta_complexity.py"
+LUMPY_SCRIPT="benchmarking_scripts/lumpy_complexity.py"
+TRUVARI_SCRIPT="benchmarking_scripts/truvari_accuracy.py"
 
 # Conda environments
 DELLY_ENV="delly_env"

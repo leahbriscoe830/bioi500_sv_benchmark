@@ -6,7 +6,7 @@ import psutil
 import argparse
 import csv
 
-# Example command: python WIP_lumpy_complexity.py -i subsamples/ -r /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna
+# Example command: python lumpy_complexity.py -i subsamples/HG002.GRCh38.300x_chr20_25pct.bam -o benchmark_complexity.csv -r data/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna
 # Function to parse command-line arguments
 def check_arg(args=None):
     parser = argparse.ArgumentParser(
@@ -33,26 +33,29 @@ def check_arg(args=None):
 arguments = check_arg(sys.argv[1:])
 infile = arguments.input
 outfile = arguments.output
-reference = arguments.reference # /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna
+reference = arguments.reference
 
 
 # Get full name for each file (minus extension)
-filename = os.path.splitext(os.path.basename(infile))[0]
+filename = os.path.splitext(os.path.basename(infile))[0] # e.g. HG002.GRCh38.300x_chr20_25pct.bam
 # Get subsample fraction
-frac = filename.split('_') # HG002.GRCh38.300x, chr20, 25pct
+frac = filename.split('_') # e.g. HG002.GRCh38.300x, chr20, 25pct
 
+# Create new directories for lumpy results and test VCFs if they do not exist
 if not os.path.isdir('results/lumpy/'):
     os.makedirs('results/lumpy/')
+if not os.path.isdir('test_vcfs/'):
+    os.makedirs('test_vcfs/')
 
-# Add dummy read group header: samtools addreplacerg -r '@RG\tID:sample1\tLB:lib1\tPL:ILLUMINA\tSM:sample1' -o output.bam input.bam
+# Add dummy read group header to the BAM file (necessary for lumpy to run)
 subprocess.call(['samtools', 'addreplacerg', '-r', '@RG\tID:sample1\tLB:lib1\tPL:ILLUMINA\tSM:sample1', '-o', 'results/lumpy/{}_rg.bam'.format(filename), infile])
 
-# Index new bam file: samtools index input.bam
+# Index new read group BAM file
 subprocess.call(['samtools', 'index', 'results/lumpy/{}_rg.bam'.format(filename)])
 
 start_time = time.time()
 
-# Run lumpy: lumpyexpress -B my.bam -o output.vcf
+# Run lumpyexpress
 proc = subprocess.Popen(['lumpyexpress', '-B', 'results/lumpy/{}_rg.bam'.format(filename), '-o', 'test_vcfs/lumpy_{}_init.vcf'.format(frac[2])])
 
 # Get peak memory for lumpyexpress process (and subprocesses)
@@ -62,7 +65,7 @@ peak_memory = 0
 while proc.poll() is None:
     try:
         processes = [root_process]
-        processes.extend(root_process.children(recursive=True))
+        processes.extend(root_process.children(recursive=True)) # get all subprocesses for lumpy
 
         current_memory = 0
 
@@ -72,35 +75,35 @@ while proc.poll() is None:
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 
-        peak_memory = max(peak_memory, current_memory)
+        peak_memory = max(peak_memory, current_memory) # get max memory usage
 
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         pass
 
     time.sleep(0.1)
 
-# time complexity lumpy
+# Get the time complexity for the lumpyexpress command
 end_time = time.time()
 
-# Pre processing for truvari benchmark (WIP):
-# grep '^#' input.vcf > header.vcf
+### Pre processing for the truvari benchmark ###
+
+# Extract the VCF header
 with open('test_vcfs/lumpy_{}_sorted.vcf'.format(frac[2]), 'w') as out:
     subprocess.call(['grep', '^#', 'test_vcfs/lumpy_{}_init.vcf'.format(frac[2])], stdout=out)
 
-#grep -v '^#' input.vcf | sort -k1,1 -k2,2n >> header.vcf
+# Sort the initial VCF by position and append sorted lines to header VCF, zip the file
 cmd = "grep -v '^#' test_vcfs/lumpy_{0}_init.vcf | sort -k1,1 -k2,2n >> test_vcfs/lumpy_{0}_sorted.vcf".format(frac[2])
 subprocess.call(cmd, shell=True)
-
 subprocess.call(['bgzip', 'test_vcfs/lumpy_{}_sorted.vcf'.format(frac[2])])
 
-#tabix -p vcf sorted.vcf.gz
+# Index the sorted VCF 
 subprocess.call(['tabix', '-p', 'vcf', 'test_vcfs/lumpy_{}_sorted.vcf.gz'.format(frac[2])])
 
-#bcftools reheader --fai reference.fa.fai input.vcf.gz -o fixed.vcf.gz
+# Reheader the new VCF based on the reference fasta file, index the VCF
 subprocess.call(['bcftools', 'reheader', '--fai', '{}.fai'.format(reference), 'test_vcfs/lumpy_{}_sorted.vcf.gz'.format(frac[2]), '-o', 'test_vcfs/lumpy_{}.vcf.gz'.format(frac[2])])
 subprocess.call(['tabix', '-p', 'vcf', 'test_vcfs/lumpy_{}.vcf.gz'.format(frac[2])])
 
-# Write to CSV
+# Write results to CSV; create headers only if needed
 write_header = (
     not os.path.exists(outfile) or os.path.getsize(outfile) == 0)
 
@@ -115,5 +118,5 @@ with open(outfile, 'ab') as csvfile:
         
     writer.writerow([
         'lumpy', filename,
-        round(end_time - start_time, 3), peak_memory / (1024.0 ** 2), 0 # exit code WIP
+        round(end_time - start_time, 3), peak_memory / (1024.0 ** 2), proc.returncode
     ]) 

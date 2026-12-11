@@ -10,22 +10,32 @@ To run the benchmarking pipeline, clone the repo and move into the directory thr
 git clone https://github.com/leahbriscoe830/bioi500_sv_benchmark.git
 cd bioi500_sv_benchmark
 ```
+
 To test the tools, you will need to install Miniconda and create the conda environments found in the envs folder (do these steps only once):
 ```
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 source ~/miniconda3/bin/activate
 ```
+
 For each .yaml file in envs:
 ```
 conda env create -f envs/conda_{tool name}_env.yaml
 ```
+
+To get the subsamples needed for the data size comparison run:
+```
+python extra_scripts/Data_splitting_Script.py -i test_data/HG002.GRCh38.300x_chr20_0pct.bam
+```
+Note: The code above is for the example dataset; for your own study, replace the input with the desired file.
+
 For our example dataset, download it from https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/. To download the specific file, use the code below. (Note: For Dr. Wheeler, it is already installed on the server under /home/brendonleah/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna)
 ```
 wget https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna.gz
 
 unzip -d GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna.gz
 ```
+
 The entire pipeline for measuring complexity and accuracy has been streamlined by the bash script Automation.sh. The general format of your command should be the following:
 ```
 bash Automation.sh -i subsamples/ -r path/to/referencefasta -c /home/{user}/miniconda3/envs/manta_env/bin/configManta.py -t path/to/truthsetvcf -b path/to/benchmarkbed
@@ -34,8 +44,9 @@ Note that you do have to replace {user) with your user ID on your sever/machine 
 
 To get the comparison graphs, run the following code once you have CSV results from the pipeline:
 ```
-python graphing.py
+python extra_scripts/graphing.py
 ```
+
 ## Test Data
 Example data for this project comes from [NIST's Genome in a Bottle](https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/data/AshkenazimTrio/HG002_NA24385_son/NIST_HiSeq_HG002_Homogeneity-10953946/NHGRI_Illumina300X_AJtrio_novoalign_bams/). All tools require a GRCh38 reference FASTA file. Accuracy testing with [truvari](https://github.com/acenglish/truvari) requires a truth set VCF and benchmark BED file for GRCh38 chromosome 20. Test data for running this file can be found in the test_data directory of this repository (WIP).
 
